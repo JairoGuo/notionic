@@ -1,24 +1,13 @@
 import BLOG from '@/blog.config'
 
 export default async function sendtotg(req, res) {
-  const TG_TOKEN = BLOG.telegramToken
-  const TG_CHAT_ID = BLOG.telegramChatId
-  const tgUrl = 'https://api.telegram.org/bot' + TG_TOKEN + '/sendMessage'
-  const init = {
+  if (!BLOG.pagesShow.contact || !process.env.TELEGRAM_TOKEN || !process.env.TELEGRAM_CHAT_ID) return res.status(404).end()
+  if (req.method !== 'POST') return res.status(405).end()
+  if (typeof req.body !== 'string' || req.body.length > 4000 || !req.body.trim()) return res.status(400).end()
+  const response = await fetch('https://api.telegram.org/bot' + process.env.TELEGRAM_TOKEN + '/sendMessage', {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json;charset=UTF-8'
-    },
-    body: JSON.stringify({
-      chat_id: TG_CHAT_ID,
-      text: req.body
-    })
-  }
-  const response = await fetch(tgUrl, init)
-  if (response.status === 200) {
-    // const respText = await response.text()
-    res.send({ status: 'Success' })
-  } else {
-    res.send({ status: 'Fail to send message to Telegram' })
-  }
+    headers: { 'content-type': 'application/json;charset=UTF-8' },
+    body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text: req.body })
+  })
+  return res.status(response.ok ? 200 : 502).json({ status: response.ok ? 'Success' : 'Failed' })
 }

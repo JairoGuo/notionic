@@ -4,6 +4,11 @@ import BLOG from '@/blog.config'
 import { lang } from '@/lib/lang'
 import { useRouter } from 'next/router'
 
+export function getStaticProps() {
+  if (!BLOG.pagesShow.contact) return { notFound: true }
+  return { props: {} }
+}
+
 export const Contact = () => {
   const { locale } = useRouter()
   const t = lang[locale]
