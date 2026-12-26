@@ -28,7 +28,8 @@ const Post = ({ post, blockMap, content }) => {
 }
 
 export async function getStaticPaths() {
-  const posts = await getAllPosts({ onlyNewsletter: false })
+  // The archive remains accessible through blocking fallback without fetching every old body at build time.
+  const posts = await getAllPosts({ onlyNewsletter: false, archiveMode: 'exclude' })
   return {
     paths: posts.map((row) => `${BLOG.path}/${row.slug}`),
     fallback: 'blocking'
