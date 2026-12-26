@@ -1,110 +1,32 @@
-import BLOG from '@/blog.config'
 import Layout from '@/layouts/layout'
 import { getAllPosts, getPostBlocks } from '@/lib/notion'
-import { useRouter } from 'next/router'
-
-import { getAllPagesInSpace, getPageBreadcrumbs, idToUuid } from 'notion-utils'
-import { defaultMapPageUrl } from 'react-notion-x'
-
-import Loading from '@/components/Loading'
-import NotFound from '@/components/NotFound'
-
-const Post = ({ post, blockMap }) => {
-  const router = useRouter()
-  if (router.isFallback) {
-    return (
-      <Loading notionSlug={router.asPath.split('/')[2]} />
-    )
-  }
-  if (!post) {
-    return <NotFound statusCode={404} />
-  }
-  return (
-    <Layout blockMap={blockMap} frontMatter={post} fullWidth={post.fullWidth} />
-  )
-}
+import { getPageBreadcrumbs, idToUuid } from 'notion-utils'
 
 export async function getStaticPaths() {
-  const mapPageUrl = defaultMapPageUrl(BLOG.notionPageId)
-
-  const pages = await getAllPagesInSpace(
-    BLOG.notionPageId,
-    BLOG.notionSpacesId,
-    getPostBlocks,
-    {
-      traverseCollections: false
-    }
-  )
-
-  const subpageIds = Object.keys(pages)
-    .map((pageId) => '/s' + mapPageUrl(pageId))
-    .filter((path) => path && path !== '/s/')
-
-  // Remove post id
-  const posts = await getAllPosts({ onlyNewsletter: false })
-  const postIds = Object.values(posts)
-    .map((postId) => '/s' + mapPageUrl(postId.id))
-  const noPostsIds = subpageIds.concat(postIds).filter(v => !subpageIds.includes(v) || !postIds.includes(v))
-
-  const heros = await getAllPosts({ onlyHidden: true })
-  const heroIds = Object.values(heros)
-    .map((heroId) => '/s' + mapPageUrl(heroId.id))
-  const paths = noPostsIds.concat(heroIds).filter(v => !noPostsIds.includes(v) || !heroIds.includes(v))
-
-  return {
-    paths,
-    fallback: true
-  }
-  // return {
-  //   paths: [],
-  //   fallback: true
-  // }
+  return { paths: [], fallback: 'blocking' }
 }
 
 export async function getStaticProps({ params: { subpage } }) {
-  const posts = await getAllPosts({ onlyNewsletter: false })
-
-  let blockMap, post
+  if (!/^[a-f0-9]{32}$|^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(subpage)) {
+    return { notFound: true, revalidate: 1 }
+  }
   try {
-    blockMap = await getPostBlocks(subpage)
     const id = idToUuid(subpage)
-
+    const posts = (await getAllPosts({ onlyNewsletter: false })).filter(p => p.source === 'notion')
+    const blockMap = await getPostBlocks(id)
     const breadcrumbs = getPageBreadcrumbs(blockMap, id)
-    post = posts.find((t) => t.id === breadcrumbs[0].block.id)
-    // When the page is not in the notion database, manually initialize the post
-    if (!post) {
-      post = {
-        type: ['Page'],
-        title: breadcrumbs[0].title
-      }
-    }
-    // console.log("debug: ", breadcrumbs, post)
-  } catch (err) {
-    console.error(err)
-    return { props: { post: null, blockMap: null } }
-  }
-
-  // Allow only pages in your own space
-  const NOTION_SPACES_ID = BLOG.notionSpacesId
-  const pageAllowed = (page) => {
-    // When page block space_id = NOTION_SPACES_ID
-    let allowed = false
-    Object.values(page.block).forEach(block => {
-      if (!allowed && block.value && block.value.space_id) {
-        allowed = NOTION_SPACES_ID.includes(block.value.space_id)
-      }
-    })
-    return allowed
-  }
-
-  if (!pageAllowed(blockMap)) {
-    return { props: { post: null, blockMap: null } }
-  } else {
-    return {
-      props: { post, blockMap },
-      revalidate: 1
-    }
+    // A workspace match alone must never grant publication access.
+    const ancestor = [...breadcrumbs].reverse().find(crumb => posts.some(p => p.id === crumb.block.id))
+    if (!ancestor) return { notFound: true, revalidate: 1 }
+    const parent = posts.find(p => p.id === ancestor.block.id)
+    const post = { ...parent, title: breadcrumbs.at(-1)?.title || parent.title }
+    return { props: { post, blockMap, pageId: id }, revalidate: 1 }
+  } catch (error) {
+    console.error('Subpage unavailable:', error.message)
+    return { notFound: true, revalidate: 1 }
   }
 }
 
-export default Post
+export default function Subpage({ post, blockMap, pageId }) {
+  return <Layout blockMap={blockMap} frontMatter={post} fullWidth={post.fullWidth} pageId={pageId} subPage />
+}

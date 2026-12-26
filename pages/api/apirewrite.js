@@ -1,6 +1,8 @@
-// const fetch = require('node-fetch')
+import BLOG from '@/blog.config'
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
+  if (!BLOG.pagesShow.notes || !BLOG.craftConfigShareUrl) return res.status(404).end()
+  if (typeof req.query.url !== 'string' || !req.query.url) return res.status(400).end()
   let { url } = req.query
   res.setHeader('Access-Control-Allow-Credentials', true)
   res.setHeader('Access-Control-Allow-Origin', '*')
@@ -15,7 +17,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const response = await fetch(url)
+    const response = await fetch(url, { redirect: 'error' })
     res.send(await response.json())
 
     // const originResText = await response.text()

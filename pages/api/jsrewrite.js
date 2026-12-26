@@ -1,6 +1,7 @@
-// import { getBlocksMaps } from '@/lib/getBlocksMaps'
+import BLOG from '@/blog.config'
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
+  if (!BLOG.pagesShow.notes || !BLOG.craftConfigShareUrl) return res.status(404).end()
   let { url } = req.query
   // const { siteConfigObj } = await getBlocksMaps()
 
@@ -8,7 +9,10 @@ module.exports = async (req, res) => {
     url = req.query.url
   }
 
-  const response = await fetch(url)
+  let parsed
+  try { parsed = new URL(url) } catch { return res.status(400).end() }
+  if (parsed.origin !== 'https://www.craft.do' || !parsed.pathname.startsWith('/share/static/js/')) return res.status(400).end()
+  const response = await fetch(parsed, { redirect: 'error' })
   const originResText = await response.text()
   const removeCraftText = originResText
     // .replace('"https://www.craft.do"', '"/"') // Replace logo url

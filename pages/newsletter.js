@@ -5,23 +5,25 @@ import { getAllPosts, getPostBlocks } from '@/lib/notion'
 import BLOG from '@/blog.config'
 
 export async function getStaticProps() {
+  if (!BLOG.pagesShow.newsletter) return { notFound: true }
   const posts = await getAllPosts({ onlyNewsletter: true })
 
   const heros = await getAllPosts({ onlyHidden: true })
   const hero = heros.find((t) => t.slug === 'newsletter')
 
-  let blockMap
-  try {
-    blockMap = await getPostBlocks(hero.id)
-  } catch (err) {
-    console.error(err)
-    // return { props: { post: null, blockMap: null } }
+  let blockMap = null
+  if (hero) {
+    try {
+      blockMap = await getPostBlocks(hero.id)
+    } catch (err) {
+      console.error('[newsletter] Failed to fetch hero blockMap:', err)
+    }
   }
 
   return {
     props: {
       posts,
-      blockMap
+      blockMap: blockMap ?? null
     },
     revalidate: 1
   }

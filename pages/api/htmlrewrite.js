@@ -13,7 +13,8 @@ async function getBlockItem(path) {
   return { blockItem: null, siteConfigObj }
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
+  if (!BLOG.pagesShow.notes || !BLOG.craftConfigShareUrl) return res.status(404).end()
   // const { pathname, slug } = req.query
   const { pathname } = req.query
   let realPath
