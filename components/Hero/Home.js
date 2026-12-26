@@ -1,5 +1,6 @@
 import BLOG from '@/blog.config'
 import Link from 'next/link'
+import Image from 'next/image'
 import Social from '../Common/Social.js'
 import { lang } from '@/lib/lang'
 import { useRouter } from 'next/router'
@@ -73,7 +74,7 @@ const Hero = ({ blockMap }) => {
             )}
           </div>
         </div>
-        <img className='w-24 h-24 rounded-2xl object-contain md:ml-auto' src='/favicon.svg' alt='Jairo Blog' />
+        <Image className='w-24 h-24 rounded-2xl object-contain md:ml-auto' src='/favicon.svg' alt='Jairo Blog' width={96} height={96} unoptimized />
       </div>
     </>
   )

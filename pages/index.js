@@ -37,7 +37,7 @@ export async function getStaticProps() {
   }
 }
 
-const blog = ({ postsToShow, page, showNext, blockMap }) => {
+const Blog = ({ postsToShow, page, showNext, blockMap }) => {
   const { locale } = useRouter()
   const zh = locale === 'zh'
   return (
@@ -56,4 +56,4 @@ const blog = ({ postsToShow, page, showNext, blockMap }) => {
   )
 }
 
-export default blog
+export default Blog
