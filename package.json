@@ -1,6 +1,9 @@
 {
   "name": "notionic",
   "version": "4.0.0",
+  "engines": {
+    "node": "24.x"
+  },
   "homepage": "https://zuolan.me",
   "license": "MIT",
   "repository": {
